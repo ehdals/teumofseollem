@@ -41,7 +41,7 @@ footer{text-align:center;padding:40px 6vw 90px}
     <label>연락처<input name="phone" type="tel" inputmode="numeric" pattern="01[0-9]{8,9}" placeholder="예: 01012345678" required><small>하이픈(-) 없이 숫자만 적어주세요. 카카오톡 전화번호 친구추가를 허용해주세요.</small></label>
     <label>직업 증명 사진<small>재직증명서, 사업자등록증, 사원증 등</small><input type="file" name="jobPhoto" accept="image/*" required></label>
     <label>일상 사진<small>얼굴이 잘 보이는 최근 사진</small><input type="file" name="dailyPhoto" accept="image/*" required></label>
-    <details><summary>개인정보 수집·이용 동의 (필수) 보기</summary><p>· 지금 받는 항목: 이름, 성별, 출생연도, 키, 연락처, 가능한 시간대, 직업 증명 사진, 일상 사진, 유입경로<br>· 이용 목적: 본인·직업 확인, 신청 처리, 매칭 안내<br>· 보유 기간: 신청일부터 1년 후 파기<br>· 동의하지 않을 수 있으나 이 경우 신청이 어려워요.</p></details>
+    <details><summary>개인정보 수집·이용 동의 (필수) 보기</summary><p>· 지금 받는 항목: 이름, 성별, 출생연도, 키, 연락처, 가능한 시간대, 직업 증명 사진, 일상 사진<br>· 이용 목적: 본인·직업 확인, 신청 처리, 매칭 안내<br>· 보유 기간: 신청일부터 1년 후 파기<br>· 동의하지 않을 수 있으나 이 경우 신청이 어려워요.</p></details>
     <label class="chk"><input type="checkbox" name="agree" value="동의" required><span>위 개인정보 수집·이용에 동의하며, 추후 본인·직업 확인 추가 자료와 이상형 관련 추가 질문에도 동의합니다</span></label>
     <button class="btn">1차 신청 제출하기</button>
     <p id="msg" role="status"></p>
@@ -80,7 +80,7 @@ times.innerHTML = upcoming.map(s => {
   const all = male && female;
   const off = all || (gender === '남성' && male) || (gender === '여성' && female);
   const badge = (text, full) => ` <b class="badge${full ? ' full' : ''}">${text}</b>`;
-  const seat = (g, full, left) => full ? badge(g + '마감', true) : left > 0 ? badge(`${g}${left}남음`) : '';
+  const seat = (g, full, left) => full ? badge(g + '자 마감', true) : left > 0 ? badge(`${g}자 ${left}명 모집중`) : '';
   const note = all ? badge('모집마감', true) + (s.couples ? ` 💕 ${s.couples}커플 탄생` : '')
     : seat('남', male, s.maleLeft) + seat('여', female, s.femaleLeft) || badge('모집중');
   return `<label class="chk ${off ? 'off' : ''}"><input type="checkbox" name="time" value="${m}/${d} ${day} ${s.time}" ${off ? 'disabled' : ''}>${m}월 ${d}일 ${day}요일 ${s.time} ${note}</label>`;
@@ -106,14 +106,6 @@ document.getElementById('f').addEventListener('focusin', () => track('FormStart'
 let stay = 0;
 setInterval(() => { if (!document.hidden) { stay++; if ([30,60,120].includes(stay)) track(`Stay${stay}s`); } }, 1000);
 
-// 유입경로: 링크의 utm 값을 7일 동안 기억해서 신청서와 같이 보내요.
-const q = new URLSearchParams(location.search);
-let from = { src: q.get('utm_source') || (q.get('fbclid') ? 'meta' : ''), ad: q.get('utm_content') || q.get('utm_campaign') || '', at: Date.now() };
-try {
-  if (from.src) localStorage.setItem('src', JSON.stringify(from));
-  else { const old = JSON.parse(localStorage.getItem('src')); if (old && Date.now() - old.at < 7*864e5) from = old; }
-} catch {}
-
 // 사진을 긴 변 1600px JPEG로 줄여서 보냅니다.
 async function shrink(file) {
   const img = await createImageBitmap(file);
@@ -135,8 +127,6 @@ f.addEventListener('submit', async e => {
   for (const [k, v] of d) if (typeof v === 'string') body.set(k, v);
   body.set('time', picked.join(', '));
   body.set('waitlist', picked.length === 1 && picked[0] === '나중에 좋은 자리 연락' ? 'Y' : '');
-  body.set('src', from.src || 'direct');
-  body.set('ad', from.ad || '');
   try {
     for (const k of ['jobPhoto','dailyPhoto']) body.set(k, await shrink(d.get(k)));
     msg.textContent = '보내는 중이에요.';
